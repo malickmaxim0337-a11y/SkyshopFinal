@@ -1,34 +1,47 @@
 package org.skypro.skyshop.basket;
 
 import org.skypro.skyshop.product.Product;
-import java.util.Iterator;
-import java.util.LinkedList;
-import java.util.List;
+import java.util.*;
 
 public class ProductBasket {
-    private final List<Product> products = new LinkedList<>();
-    public void addProduct(Product product) { products.add(product); }
+    private final Map<String, List<Product>> products = new HashMap<>();
+
+    public void addProduct(Product product) {
+        products.computeIfAbsent(product.getName(), k -> new LinkedList<>()).add(product);
+    }
+
     public int getTotalPrice() {
-        int total = 0;
-        for (Product p : products) total += p.getPrice();
-        return total;
+        return products.values().stream()
+                .flatMap(Collection::stream)
+                .mapToInt(Product::getPrice)
+                .sum();
     }
+
     public void printBasket() {
-        if (products.isEmpty()) { System.out.println("В корзине пусто"); return; }
-        int special = 0;
-        for (Product p : products) {
-            System.out.println(p);
-            if (p.isSpecial()) special++;
+        if (products.isEmpty()) {
+            System.out.println("В корзине пусто");
+            return;
         }
+
+        products.values().stream()
+                .flatMap(Collection::stream)
+                .forEach(System.out::println);
+
         System.out.println("Итого: " + getTotalPrice());
-        System.out.println("Специальных товаров: " + special);
+        System.out.println("Специальных товаров: " + getSpecialCount());
     }
+
+    private long getSpecialCount() {
+        return products.values().stream()
+                .flatMap(Collection::stream)
+                .filter(Product::isSpecial)
+                .count();
+    }
+
     public List<Product> removeProductByName(String name) {
-        List<Product> removed = new LinkedList<>();
-        Iterator<Product> it = products.iterator();
-        while (it.hasNext()) {
-            Product p = it.next();
-            if (p.getName().equals(name)) { removed.add(p); it.remove(); }
+        List<Product> removed = products.remove(name);
+        if (removed == null) {
+            return new LinkedList<>();
         }
         return removed;
     }
